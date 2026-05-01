@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ZRO AI – By Meta Tech</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+        }
+
+        body {
+            background: #0a1a2f;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        /* Main chat container */
+        .chat-container {
+            max-width: 550px;
+            width: 100%;
+            height: 85vh;
+            background: #0e1e36;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid #2a4a7a;
+        }
+
+        /* Header */
+        .header {
+            background: #0a1628;
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a4a7a;
+        }
+        .title h2 {
+            color: #7ab3ff;
+            font-size: 1.3rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+        .title p {
+            color: #5a7a9a;
+            font-size: 0.7rem;
+        }
+        .contact-btn {
+            background: #1e3a5f;
+            border: none;
+            border-radius: 40px;
+            padding: 6px 14px;
+            color: #9acdff;
+            font-size: 0.7rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Messages area */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 10px 16px;
+            border-radius: 24px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background: #1a3a5f;
+            align-self: flex-end;
+            color: #e0f0ff;
+            border-bottom-right-radius: 4px;
+        }
+        .ai-message {
+            background: #0f2a44;
+            align-self: flex-start;
+            color: #c0e0ff;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #2a5a8a;
+        }
+        .thinking {
+            background: #0f2a44;
+            align-self: flex-start;
+            padding: 10px 16px;
+            border-radius: 24px;
+            font-style: italic;
+            color: #7a9ac0;
+        }
+
+        /* Input area */
+        .input-area {
+            background: #0a1628;
+            padding: 12px 16px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            border-top: 1px solid #2a4a7a;
+        }
+        .input-area textarea {
+            flex: 1;
+            background: #142e4a;
+            border: none;
+            border-radius: 60px;
+            padding: 12px 18px;
+            color: white;
+            font-size: 0.9rem;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+        }
+        .input-area button {
+            background: #2a5a9a;
+            border: none;
+            border-radius: 60px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .input-area button:hover {
+            background: #3a6aaa;
+        }
+        .plus-btn {
+            background: #1e3a5f !important;
+        }
+
+        /* Bottom sheet menu (+ button) */
+        .menu-overlay {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 200;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .menu-overlay.active {
+            display: flex;
+        }
+        .menu-card {
+            background: #0e1e36;
+            border-radius: 28px 28px 0 0;
+            width: 100%;
+            max-width: 550px;
+            padding: 20px;
+            border-top: 1px solid #2a5a8a;
+            animation: slideUp 0.2s ease;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin: 16px 0;
+        }
+        .menu-item {
+            background: #142e4a;
+            border-radius: 60px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .menu-item:hover {
+            background: #1e4a7a;
+        }
+        .close-menu {
+            background: #2a4a7a;
+            width: 100%;
+            border: none;
+            border-radius: 60px;
+            padding: 10px;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Image editor modal */
+        .editor-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #0a0a0aee;
+            z-index: 300;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .editor-modal.active {
+            display: flex;
+        }
+        .editor-card {
+            background: #0e1e36;
+            border-radius: 32px;
+            padding: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .editor-card img {
+            max-width: 100%;
+            border-radius: 20px;
+            margin: 10px 0;
+        }
+        .editor-card input, .editor-card textarea {
+            width: 100%;
+            background: #142e4a;
+            border: 1px solid #3a6aaa;
+            border-radius: 40px;
+            padding: 10px;
+            color: white;
+            margin: 8px 0;
+        }
+        .editor-card button {
+            background: #2a5a9a;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 16px;
+            margin: 5px;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="header">
+        <div class="title">
+            <h2>ZRO AI GPT</h2>
+            <p>Instant responses for daily conversations</p>
+        </div>
+        <button class="contact-btn" id="contactOwnerBtn">📞 @dev_shazam</button>
+    </div>
+
+    <div class="messages" id="messagesContainer">
+        <div class="message ai-message">
+            👋 Hello! I'm ZRO AI GPT. Ask me anything – I can help with writing, coding, questions, and more.<br>
+            💡 Try: "Who made you?" or "Explain quantum physics" or "Write a poem".
+        </div>
+    </div>
+
+    <div class="input-area">
+        <button class="plus-btn" id="plusBtn">+</button>
+        <textarea id="userInput" rows="1" placeholder="Type a message or hold to speak..."></textarea>
+        <button id="sendBtn">➤</button>
+        <button id="voiceBtn" style="background:#2a6a9a;">🎤</button>
+    </div>
+</div>
+
+<!-- Bottom Menu -->
+<div id="menuOverlay" class="menu-overlay">
+    <div class="menu-card">
+        <div class="menu-grid">
+            <div class="menu-item" data-action="edit-image">🎨 Edit Image</div>
+            <div class="menu-item" data-action="generate-image">🖼️ Generate Image</div>
+            <div class="menu-item" data-action="search-web">🌐 Search Web</div>
+            <div class="menu-item" data-action="think-mode">🧠 Think Mode</div>
+        </div>
+        <button class="close-menu" id="closeMenuBtn">Close</button>
+    </div>
+</div>
+
+<!-- Image Editor Modal -->
+<div id="editorModal" class="editor-modal">
+    <div class="editor-card">
+        <h3>🎨 Image Editor</h3>
+        <input type="file" id="editImageUpload" accept="image/*">
+        <img id="editPreview" style="max-width:100%; display:none;">
+        <textarea id="editCommand" rows="2" placeholder="Describe edit: brighten, sepia, flip, crop, blur, add text 'hello'..."></textarea>
+        <button id="applyEditBtn">Apply Edit</button>
+        <button id="downloadEditBtn">Download</button>
+        <button id="closeEditorBtn">Close</button>
+    </div>
+</div>
+
+<script>
+    // ==================== AI CONFIG ====================
+    const OWNER_NAME = "☠️ DEV SHAZAM ☠️";
+    const TELEGRAM_USERNAME = "@dev_shazam";
+
+    // DOM elements
+    const messagesDiv = document.getElementById('messagesContainer');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const plusBtn = document.getElementById('plusBtn');
+    const menuOverlay = document.getElementById('menuOverlay');
+    const closeMenuBtn = document.getElementById('closeMenuBtn');
+    const contactBtn = document.getElementById('contactOwnerBtn');
+
+    // Image editor elements
+    const editorModal = document.getElementById('editorModal');
+    const editImageUpload = document.getElementById('editImageUpload');
+    const editPreview = document.getElementById('editPreview');
+    const editCommand = document.getElementById('editCommand');
+    const applyEditBtn = document.getElementById('applyEditBtn');
+    const downloadEditBtn = document.getElementById('downloadEditBtn');
+    const closeEditorBtn = document.getElementById('closeEditorBtn');
+
+    let currentImage = null; // original image element for editing
+    let currentEditedCanvas = null;
+
+    // ==================== ADD MESSAGE ====================
+    function addMessage(text, isUser = false) {
+        const div = document.createElement('div');
+        div.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+        div.innerHTML = text.replace(/\n/g, '<br>');
+        messagesDiv.appendChild(div);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function showThinking() {
+        const div = document.createElement('div');
+        div.className = 'thinking';
+        div.id = 'thinkingIndicator';
+        div.innerText = 'ZRO AI is thinking...';
+        messagesDiv.appendChild(div);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    function removeThinking() {
+        const t = document.getElementById('thinkingIndicator');
+        if (t) t.remove();
+    }
+
+    // ==================== AI RESPONSE (Pollinations.ai - free) ====================
+    async function getAIResponse(userMessage) {
+        // Check if asking about owner
+        const lower = userMessage.toLowerCase();
+        if (lower.includes('who made you') || lower.includes('who created you') || lower.includes('who is your owner') || lower.includes('your owner') || lower.includes('owner name')) {
+            return `My owner is ${OWNER_NAME}. He is my creator and master. 🔥`;
+        }
+        // Build prompt
+        const encodedPrompt = encodeURIComponent(userMessage);
+        const url = `https://text.pollinations.ai/prompt/${encodedPrompt}`;
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error();
+            let text = await res.text();
+            return text.trim();
+        } catch (err) {
+            return "Sorry, I'm having trouble connecting. Please try again later.";
+        }
+    }
+
+    async function processUserInput() {
+        const text = userInput.value.trim();
+        if (!text) return;
+        addMessage(text, true);
+        userInput.value = '';
+        showThinking();
+        const reply = await getAIResponse(text);
+        removeThinking();
+        addMessage(reply, false);
+    }
+
+    sendBtn.addEventListener('click', processUserInput);
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            processUserInput();
+        }
+    });
+
+    // ==================== VOICE INPUT ====================
+    if ('webkitSpeechRecognition' in window) {
+        let recognition = new webkitSpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+        voiceBtn.addEventListener('mousedown', () => {
+            recognition.start();
+        });
+        voiceBtn.addEventListener('mouseup', () => {
+            recognition.stop();
+        });
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            userInput.value = transcript;
+            processUserInput();
+        };
+        recognition.onerror = (e) => {
+            console.error(e);
+            alert("Voice recognition error. Try again.");
+        };
+    } else {
+        voiceBtn.style.display = 'none';
+    }
+
+    // ==================== PLUS BUTTON MENU ====================
+    plusBtn.addEventListener('click', () => {
+        menuOverlay.classList.add('active');
+    });
+    closeMenuBtn.addEventListener('click', () => {
+        menuOverlay.classList.remove('active');
+    });
+
+    // Menu actions
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+            const action = item.getAttribute('data-action');
+            menuOverlay.classList.remove('active');
+            handleMenuAction(action);
+        });
+    });
+
+    async function handleMenuAction(action) {
+        if (action === 'edit-image') {
+            openImageEditor();
+        } else if (action === 'generate-image') {
+            const prompt = prompt("Describe the image you want to generate:");
+            if (prompt) {
+                addMessage(`🎨 Generating image: "${prompt}"`, false);
+                showThinking();
+                const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=512`;
+                const img = new Image();
+                img.onload = () => {
+                    removeThinking();
+                    addMessage(`✨ Image generated:`, false);
+                    // send image as a message (base64)
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    const dataUrl = canvas.toDataURL();
+                    const imgDiv = document.createElement('div');
+                    imgDiv.className = 'message ai-message';
+                    imgDiv.innerHTML = `<img src="${dataUrl}" style="max-width: 200px; border-radius: 16px;"><br>Generated image for: "${prompt}"`;
+                    messagesDiv.appendChild(imgDiv);
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                };
+                img.onerror = () => {
+                    removeThinking();
+                    addMessage("Failed to generate image. Try a different prompt.", false);
+                };
+                img.src = url;
+            }
+        } else if (action === 'search-web') {
+            const query = prompt("What would you like to search for?");
+            if (query) {
+                addMessage(`🔍 Searching web for: "${query}"...`, false);
+                showThinking();
+                // Simulate search result (use AI to answer)
+                const searchPrompt = `You are a helpful assistant. Provide a concise simulated web search result for: ${query}. Include 3 bullet points.`;
+                const reply = await getAIResponse(searchPrompt);
+                removeThinking();
+                addMessage(`🌐 Search results:\n${reply}`, false);
+            }
+        } else if (action === 'think-mode') {
+            // "Think" mode – ask user a question then the AI will think step by step
+            const question = prompt("What would you like me to think about?");
+            if (question) {
+                addMessage(`🧠 Thinking mode activated for: "${question}"`, false);
+                showThinking();
+                const thinkPrompt = `Think step by step about: ${question}. Provide a detailed reasoning process.`;
+                const reply = await getAIResponse(thinkPrompt);
+                removeThinking();
+                addMessage(`🤔 *Thinking result:*\n${reply}`, false);
+            }
+        }
+    }
+
+    // ==================== IMAGE EDITOR ====================
+    function openImageEditor() {
+        editorModal.classList.add('active');
+        editImageUpload.value = '';
+        editPreview.style.display = 'none';
+        editCommand.value = '';
+        currentImage = null;
+        currentEditedCanvas = null;
+    }
+
+    editImageUpload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                currentImage = img;
+                editPreview.src = ev.target.result;
+                editPreview.style.display = 'block';
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    function applyImageEdit(command, imgElement) {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = imgElement.width;
+        canvas.height = imgElement.height;
+        ctx.drawImage(imgElement, 0, 0);
+        let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let data = imageData.data;
+        const cmd = command.toLowerCase();
+        if (cmd.includes('brighten') || cmd.includes('lighten')) {
+            let val = 30;
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = Math.min(255, data[i] + val);
+                data[i+1] = Math.min(255, data[i+1] + val);
+                data[i+2] = Math.min(255, data[i+2] + val);
+            }
+            ctx.putImageData(imageData, 0, 0);
+        } else if (cmd.includes('sepia')) {
+            for (let i = 0; i < data.length; i += 4) {
+                let r = data[i], g = data[i+1], b = data[i+2];
+                data[i] = Math.min(255, (r * 0.393) + (g * 0.769) + (b * 0.189));
+                data[i+1] = Math.min(255, (r * 0.349) + (g * 0.686) + (b * 0.168));
+                data[i+2] = Math.min(255, (r * 0.272) + (g * 0.534) + (b * 0.131));
+            }
+            ctx.putImageData(imageData, 0, 0);
+        } else if (cmd.includes('grayscale')) {
+            for (let i = 0; i < data.length; i += 4) {
+                let gray = (data[i] + data[i+1] + data[i+2]) / 3;
+                data[i] = gray;
+                data[i+1] = gray;
+                data[i+2] = gray;
+            }
+            ctx.putImageData(imageData, 0, 0);
+        } else if (cmd.includes('flip horizontal')) {
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(canvas, 0, 0);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+        } else if (cmd.includes('crop')) {
+            // simple crop to square
+            let size = Math.min(canvas.width, canvas.height);
+            let sx = (canvas.width - size) / 2;
+            let sy = (canvas.height - size) / 2;
+            let newCanvas = document.createElement('canvas');
+            newCanvas.width = size;
+            newCanvas.height = size;
+            let newCtx = newCanvas.getContext('2d');
+            newCtx.drawImage(canvas, sx, sy, size, size, 0, 0, size, size);
+            canvas.width = size;
+            canvas.height = size;
+            ctx.drawImage(newCanvas, 0, 0);
+        } else if (cmd.includes('blur')) {
+            let width = canvas.width, height = canvas.height;
+            let tempCtx = document.createElement('canvas').getContext('2d');
+            let tempCanvas = document.createElement('canvas');
+            tempCanvas.width = width;
+            tempCanvas.height = height;
+            tempCtx.drawImage(canvas, 0, 0);
+            let tempData = tempCtx.getImageData(0, 0, width, height).data;
+            for (let y = 1; y < height-1; y++) {
+                for (let x = 1; x < width-1; x++) {
+                    let idx = (y * width + x) * 4;
+                    let r=0,g=0,b=0;
+                    for (let dy = -1; dy <= 1; dy++) {
+                        for (let dx = -1; dx <= 1; dx++) {
+                            let nIdx = ((y+dy) * width + (x+dx)) * 4;
+                            r += tempData[nIdx];
+                            g += tempData[nIdx+1];
+                            b += tempData[nIdx+2];
+                        }
+                    }
+                    data[idx] = r/9;
+                    data[idx+1] = g/9;
+                    data[idx+2] = b/9;
+                }
+            }
+            ctx.putImageData(imageData, 0, 0);
+        } else if (cmd.includes('add text')) {
+            // crude: extract text after "add text"
+            const match = cmd.match(/add text ['"](.+)['"]/);
+            if (match) {
+                ctx.font = "30px Arial";
+                ctx.fillStyle = "white";
+                ctx.fillText(match[1], 20, 50);
+            } else if (cmd.includes('text')) {
+                ctx.font = "30px Arial";
+                ctx.fillStyle = "white";
+                ctx.fillText("ZRO AI", 20, 50);
+            }
+        } else {
+            alert("Unsupported edit. Try: brighten, sepia, grayscale, flip horizontal, crop, blur, add text 'something'");
+            return null;
+        }
+        return canvas;
+    }
+
+    applyEditBtn.addEventListener('click', () => {
+        if (!currentImage) {
+            alert("Please upload an image first.");
+            return;
+        }
+        const command = editCommand.value.trim();
+        if (!command) {
+            alert("Describe an edit (e.g., 'brighten', 'sepia', 'flip horizontal')");
+            return;
+        }
+        const editedCanvas = applyImageEdit(command, currentImage);
+        if (editedCanvas) {
+            currentEditedCanvas = editedCanvas;
+            editPreview.src = editedCanvas.toDataURL();
+        }
+    });
+
+    downloadEditBtn.addEventListener('click', () => {
+        if (currentEditedCanvas) {
+            const link = document.createElement('a');
+            link.download = 'zro_edited.png';
+            link.href = currentEditedCanvas.toDataURL();
+            link.click();
+        } else if (editPreview.src && editPreview.src !== '') {
+            const link = document.createElement('a');
+            link.download = 'zro_edited.png';
+            link.href = editPreview.src;
+            link.click();
+        } else {
+            alert("No edited image to download.");
+        }
+    });
+
+    closeEditorBtn.addEventListener('click', () => {
+        editorModal.classList.remove('active');
+    });
+
+    // Contact owner button
+    contactBtn.addEventListener('click', () => {
+        window.open(`https://t.me/${TELEGRAM_USERNAME.replace('@', '')}`, '_blank');
+    });
+
+    // Optional: initial greeting
+    addMessage("💡 Tip: Click the + button for image editing, image generation, web search, and thinking mode!", false);
+</script>
+</body>
+</html>
